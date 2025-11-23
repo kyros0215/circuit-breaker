@@ -1,0 +1,71 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: circuit-breaker-demo
+    spring:
+      application:
+        name: circuit-breaker-demo
+
+      # Configuración de Thymeleaf para el dashboard HTML
+      thymeleaf:
+        cache: false
+        prefix: classpath:/templates/
+        suffix: .html
+
+# Configuración de Resilience4j Circuit Breaker
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        # Registro de eventos para ver transiciones de estado
+        registerHealthIndicator: true
+        eventConsumerBufferSize: 10
+
+    instances:
+      paymentService:
+        # Tamaño de la ventana deslizante (últimas N llamadas a evaluar)
+        slidingWindowSize: 5
+
+        # Tipo de ventana: COUNT_BASED (por número de llamadas)
+        slidingWindowType: COUNT_BASED
+
+        # Umbral de tasa de fallos: 50% (si 3 de 5 llamadas fallan, se abre)
+        failureRateThreshold: 50
+
+        # Tiempo de espera en estado OPEN antes de pasar a HALF_OPEN
+        waitDurationInOpenState: 10s
+
+        # Número de llamadas permitidas en estado HALF_OPEN
+        permittedNumberOfCallsInHalfOpenState: 3
+
+        # Número mínimo de llamadas antes de calcular la tasa de fallos
+        minimumNumberOfCalls: 3
+
+        # Transición automática de OPEN a HALF_OPEN
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+
+        # Registro de llamadas exitosas/fallidas en estado HALF_OPEN
+        recordExceptions:
+          - java.lang.RuntimeException
+          - java.lang.Exception
+
+# Configuración de Actuator (para ver el estado del Circuit Breaker)
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,circuitbreakers,circuitbreakerevents
+  endpoint:
+    health:
+      show-details: always
+  health:
+    circuitbreakers:
+      enabled: true
+
+# Logging para ver el comportamiento interno
+logging:
+  level:
+    io.github.resilience4j: DEBUG
+    com.demo: DEBUG
